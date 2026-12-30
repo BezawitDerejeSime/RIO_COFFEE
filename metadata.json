@@ -1,0 +1,6 @@
+{
+  "name": "Rio Coffee",
+  "description": "Sleek, mobile-first multilingual digital QR menu for RIO COFFEE in Addis Ababa, featuring 6 languages, dark and light themes, instant search, category filtering, realistic coffee steam, and a multi-tenant Master Dashboard.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,273 @@
+{
+  "entities": {
+    "Restaurant": {
+      "title": "Restaurant",
+      "description": "A tenant restaurant or cafe managed in the master dashboard and accessed publicly by URL slug.",
+      "type": "object",
+      "properties": {
+        "slug": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9\\-]{1,62}$",
+          "minLength": 2,
+          "maxLength": 63,
+          "description": "URL-safe unique restaurant slug matching document ID."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Display name of the restaurant."
+        },
+        "tagline": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Short subtitle shown under the restaurant name."
+        },
+        "location": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Public storefront location or address."
+        },
+        "phone": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "Public storefront contact phone number."
+        },
+        "hours": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Public opening hours summary."
+        },
+        "heroImageUrl": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "URL or bundled asset path for the hero banner image."
+        },
+        "heroSteam": {
+          "type": "boolean",
+          "description": "Whether subtle rising steam is rendered over the hero espresso cup."
+        },
+        "accentColor": {
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}$",
+          "minLength": 7,
+          "maxLength": 7,
+          "description": "Hex brand accent color."
+        },
+        "ownerId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "minLength": 1,
+          "maxLength": 128,
+          "description": "Firebase Auth UID of the restaurant owner."
+        },
+        "isPublished": {
+          "type": "boolean",
+          "description": "When true, the menu is publicly visible via its URL slug."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when last updated."
+        }
+      },
+      "required": [
+        "slug",
+        "name",
+        "tagline",
+        "location",
+        "phone",
+        "hours",
+        "heroImageUrl",
+        "heroSteam",
+        "accentColor",
+        "ownerId",
+        "isPublished",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "MenuCategory": {
+      "title": "MenuCategory",
+      "description": "A menu section category belonging to a restaurant.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "sortOrder": {
+          "type": "number"
+        },
+        "translations": {
+          "type": "object",
+          "description": "Optional localized category names keyed by am, om, ti, ar, zh."
+        },
+        "ownerId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "label", "sortOrder", "ownerId", "createdAt", "updatedAt"]
+    },
+    "MenuItem": {
+      "title": "MenuItem",
+      "description": "A single dish or drink belonging to a restaurant menu.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "category": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "price": {
+          "type": "number"
+        },
+        "prepMinutes": {
+          "type": "number"
+        },
+        "isHotDrink": {
+          "type": "boolean"
+        },
+        "isFasting": {
+          "type": "boolean"
+        },
+        "imageUrl": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "imgClassName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "shortDesc": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "fullDesc": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "sortOrder": {
+          "type": "number"
+        },
+        "ownerId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "category",
+        "title",
+        "price",
+        "prepMinutes",
+        "isHotDrink",
+        "isFasting",
+        "imageUrl",
+        "shortDesc",
+        "fullDesc",
+        "sortOrder",
+        "ownerId",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "FeedbackEntry": {
+      "title": "FeedbackEntry",
+      "description": "Customer rating and comment submitted from a restaurant digital menu.",
+      "type": "object",
+      "properties": {
+        "rating": {
+          "type": "number"
+        },
+        "comment": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["rating", "comment", "createdAt"]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Trusted administrator marker keyed by Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "active": {
+          "type": "boolean"
+        }
+      },
+      "required": ["active"]
+    }
+  },
+  "firestore": {
+    "/restaurants/{slug}": {
+      "schema": { "$ref": "#/entities/Restaurant" },
+      "description": "Restaurant tenant storefront configuration keyed by URL slug."
+    },
+    "/restaurants/{slug}/categories/{categoryId}": {
+      "schema": { "$ref": "#/entities/MenuCategory" },
+      "description": "Ordered menu categories scoped to a restaurant tenant."
+    },
+    "/restaurants/{slug}/items/{itemId}": {
+      "schema": { "$ref": "#/entities/MenuItem" },
+      "description": "Menu items scoped to a restaurant tenant."
+    },
+    "/restaurants/{slug}/feedback/{feedbackId}": {
+      "schema": { "$ref": "#/entities/FeedbackEntry" },
+      "description": "Customer feedback submitted for a restaurant tenant."
+    },
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "System-managed admin allowlist."
+    }
+  }
+}

@@ -1,0 +1,187 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  :root {
+    --font-display: 'Plus Jakarta Sans', 'Noto Sans Ethiopic', 'Noto Sans Arabic', 'Noto Sans SC', system-ui, sans-serif;
+    --font-body: 'DM Sans', 'Noto Sans Ethiopic', 'Noto Sans Arabic', 'Noto Sans SC', system-ui, sans-serif;
+    color-scheme: light;
+  }
+
+  html.dark {
+    color-scheme: dark;
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    font-family: var(--font-body);
+    background-color: #F6F4F0;
+    color: #141414;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    overflow-x: hidden;
+  }
+
+  html.dark body {
+    background-color: #0D0D0D;
+    color: #F5F5F5;
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: var(--font-display);
+  }
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+@keyframes sheetSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(36px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes modalPop {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* Realistic delicate rising vapor strictly for hot coffees & hot drinks */
+@keyframes vaporDriftA {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0) scale(0.72, 0.8) rotate(-3deg);
+  }
+  20% {
+    opacity: 0.34;
+  }
+  55% {
+    opacity: 0.22;
+    transform: translate3d(-7px, -22px, 0) scale(1.08, 1.15) rotate(5deg);
+  }
+  82% {
+    opacity: 0.08;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(4px, -54px, 0) scale(1.45, 1.32) rotate(-6deg);
+  }
+}
+
+@keyframes vaporDriftB {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 16px, 0) scale(0.68, 0.85) rotate(3deg);
+  }
+  24% {
+    opacity: 0.29;
+  }
+  58% {
+    opacity: 0.19;
+    transform: translate3d(8px, -24px, 0) scale(1.12, 1.18) rotate(-5deg);
+  }
+  85% {
+    opacity: 0.06;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(-5px, -58px, 0) scale(1.5, 1.36) rotate(4deg);
+  }
+}
+
+@keyframes vaporDriftC {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0) scale(0.76, 0.8);
+  }
+  22% {
+    opacity: 0.24;
+  }
+  60% {
+    opacity: 0.15;
+    transform: translate3d(3px, -26px, 0) scale(1.18, 1.24) rotate(3deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(-6px, -62px, 0) scale(1.62, 1.4) rotate(-4deg);
+  }
+}
+
+.vapor-mask {
+  -webkit-mask-image: linear-gradient(to top, transparent 0%, black 22%, black 66%, transparent 100%);
+  mask-image: linear-gradient(to top, transparent 0%, black 22%, black 66%, transparent 100%);
+}
+
+.vapor-a {
+  animation: vaporDriftA var(--steam-duration, 7.2s) cubic-bezier(0.37, 0, 0.63, 1) var(--steam-delay, 0s) infinite;
+  will-change: transform, opacity;
+}
+
+.vapor-b {
+  animation: vaporDriftB var(--steam-duration, 8.4s) cubic-bezier(0.37, 0, 0.63, 1) var(--steam-delay, 0s) infinite;
+  will-change: transform, opacity;
+}
+
+.vapor-c {
+  animation: vaporDriftC var(--steam-duration, 9.4s) cubic-bezier(0.37, 0, 0.63, 1) var(--steam-delay, 0s) infinite;
+  will-change: transform, opacity;
+}
+
+.animate-sheet-in {
+  animation: sheetSlideUp 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-fade-in {
+  animation: fadeIn 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-modal-pop {
+  animation: modalPop 0.24s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .animate-sheet-in,
+  .animate-fade-in,
+  .animate-modal-pop,
+  .vapor-a,
+  .vapor-b,
+  .vapor-c {
+    animation: none;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}

@@ -1,0 +1,305 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ─── Shared Helpers ───
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerified() && (
+        request.auth.token.email == 'et13099770@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidSlug(slug) {
+      return slug is string && slug.size() >= 2 && slug.size() <= 63 && slug.matches('^[a-z0-9][a-z0-9\\-]{1,62}$');
+    }
+
+    function isOptionalString(data, key, maxLen) {
+      return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    function isValidTranslations(data) {
+      return !('translations' in data) || (
+        data.translations is map &&
+        data.translations.keys().hasOnly(['am', 'om', 'ti', 'ar', 'zh'])
+      );
+    }
+
+    // Parent restaurant lookups (Master Gate)
+    function parentRestaurant(slug) {
+      return get(/databases/$(database)/documents/restaurants/$(slug));
+    }
+
+    function parentExists(slug) {
+      return exists(/databases/$(database)/documents/restaurants/$(slug));
+    }
+
+    function isParentPublished(slug) {
+      return parentExists(slug) && parentRestaurant(slug).data.isPublished == true;
+    }
+
+    function isParentOwnerOrAdmin(slug) {
+      return isVerified() && parentExists(slug) && (
+        parentRestaurant(slug).data.ownerId == request.auth.uid || isAdmin()
+      );
+    }
+
+    // ─── Validation Blueprints ───
+    function isValidRestaurant(data, slug) {
+      return data.keys().hasAll([
+          'slug', 'name', 'tagline', 'location', 'phone', 'hours',
+          'heroImageUrl', 'heroSteam', 'accentColor', 'ownerId',
+          'isPublished', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'slug', 'name', 'tagline', 'location', 'phone', 'hours',
+          'heroImageUrl', 'heroSteam', 'accentColor', 'ownerId',
+          'isPublished', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidSlug(data.slug) &&
+        data.slug == slug &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 80 &&
+        data.tagline is string && data.tagline.size() <= 120 &&
+        data.location is string && data.location.size() <= 120 &&
+        data.phone is string && data.phone.size() <= 40 &&
+        data.hours is string && data.hours.size() <= 80 &&
+        data.heroImageUrl is string && data.heroImageUrl.size() <= 500 &&
+        data.heroSteam is bool &&
+        data.accentColor is string && data.accentColor.matches('^#[0-9a-fA-F]{6}$') &&
+        isValidId(data.ownerId) &&
+        data.isPublished is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidCategory(data, categoryId) {
+      return data.keys().hasAll([
+          'id', 'label', 'sortOrder', 'ownerId', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'label', 'sortOrder', 'translations', 'ownerId', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        data.id == categoryId &&
+        data.id.size() <= 80 &&
+        data.label is string && data.label.size() >= 1 && data.label.size() <= 60 &&
+        data.sortOrder is number && data.sortOrder >= 0 && data.sortOrder <= 1000 &&
+        isValidTranslations(data) &&
+        isValidId(data.ownerId) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidMenuItem(data, itemId) {
+      return data.keys().hasAll([
+          'id', 'category', 'title', 'price', 'prepMinutes',
+          'isHotDrink', 'isFasting', 'imageUrl', 'shortDesc',
+          'fullDesc', 'sortOrder', 'ownerId', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'category', 'title', 'price', 'prepMinutes',
+          'isHotDrink', 'isFasting', 'imageUrl', 'imgClassName',
+          'shortDesc', 'fullDesc', 'sortOrder', 'ownerId', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        data.id == itemId &&
+        data.id.size() <= 80 &&
+        isValidId(data.category) &&
+        data.category.size() <= 80 &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 100 &&
+        data.price is number && data.price >= 0 && data.price <= 1000000 &&
+        data.prepMinutes is number && data.prepMinutes >= 1 && data.prepMinutes <= 300 &&
+        data.isHotDrink is bool &&
+        data.isFasting is bool &&
+        data.imageUrl is string && data.imageUrl.size() <= 500 &&
+        isOptionalString(data, 'imgClassName', 120) &&
+        data.shortDesc is string && data.shortDesc.size() <= 160 &&
+        data.fullDesc is string && data.fullDesc.size() <= 600 &&
+        data.sortOrder is number && data.sortOrder >= 0 && data.sortOrder <= 10000 &&
+        isValidId(data.ownerId) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidFeedback(data) {
+      return data.keys().hasAll(['rating', 'comment', 'createdAt']) &&
+        data.keys().hasOnly(['rating', 'comment', 'createdAt']) &&
+        data.rating is number && data.rating >= 1 && data.rating <= 5 &&
+        data.comment is string && data.comment.size() <= 500 &&
+        data.createdAt is timestamp;
+    }
+
+    // ─── /admins/{uid} ───
+    match /admins/{uid} {
+      allow get: if isSignedIn() && isValidId(uid) && (uid == request.auth.uid || isAdmin());
+      allow list, create, update, delete: if false;
+    }
+
+    // ─── /restaurants/{slug} ───
+    match /restaurants/{slug} {
+      // Public read when published; allow checking non-existent slug (returns not-found cleanly)
+      allow get: if isValidSlug(slug) && (
+        resource == null ||
+        existing().isPublished == true ||
+        (isVerified() && (existing().ownerId == request.auth.uid || isAdmin()))
+      );
+
+      // Listing tenants is restricted strictly to owner's own restaurants or admin
+      allow list: if isVerified() && (
+        resource.data.ownerId == request.auth.uid || isAdmin()
+      );
+
+      allow create: if isVerified() &&
+        isValidSlug(slug) &&
+        isValidRestaurant(incoming(), slug) &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isVerified() &&
+        isValidSlug(slug) &&
+        isValidRestaurant(incoming(), slug) &&
+        incoming().slug == existing().slug &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (existing().ownerId == request.auth.uid || isAdmin()) &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'tagline', 'location', 'phone', 'hours',
+          'heroImageUrl', 'heroSteam', 'accentColor', 'isPublished', 'updatedAt'
+        ]);
+
+      allow delete: if isVerified() &&
+        isValidSlug(slug) &&
+        (existing().ownerId == request.auth.uid || isAdmin());
+
+      // ─── /restaurants/{slug}/categories/{categoryId} ───
+      match /categories/{categoryId} {
+        allow get: if isValidSlug(slug) && isValidId(categoryId) && (
+          isParentPublished(slug) || isParentOwnerOrAdmin(slug)
+        );
+
+        allow list: if isValidSlug(slug) && (
+          isParentPublished(slug) || isParentOwnerOrAdmin(slug)
+        );
+
+        allow create: if isVerified() &&
+          isValidSlug(slug) &&
+          isValidId(categoryId) &&
+          isValidCategory(incoming(), categoryId) &&
+          incoming().ownerId == request.auth.uid &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          isParentOwnerOrAdmin(slug);
+
+        allow update: if isVerified() &&
+          isValidSlug(slug) &&
+          isValidId(categoryId) &&
+          isValidCategory(incoming(), categoryId) &&
+          incoming().id == existing().id &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          isParentOwnerOrAdmin(slug) &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'label', 'sortOrder', 'translations', 'updatedAt'
+          ]);
+
+        allow delete: if isVerified() &&
+          isValidSlug(slug) &&
+          isValidId(categoryId) &&
+          isParentOwnerOrAdmin(slug);
+      }
+
+      // ─── /restaurants/{slug}/items/{itemId} ───
+      match /items/{itemId} {
+        allow get: if isValidSlug(slug) && isValidId(itemId) && (
+          isParentPublished(slug) || isParentOwnerOrAdmin(slug)
+        );
+
+        allow list: if isValidSlug(slug) && (
+          isParentPublished(slug) || isParentOwnerOrAdmin(slug)
+        );
+
+        allow create: if isVerified() &&
+          isValidSlug(slug) &&
+          isValidId(itemId) &&
+          isValidMenuItem(incoming(), itemId) &&
+          incoming().ownerId == request.auth.uid &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          isParentOwnerOrAdmin(slug);
+
+        allow update: if isVerified() &&
+          isValidSlug(slug) &&
+          isValidId(itemId) &&
+          isValidMenuItem(incoming(), itemId) &&
+          incoming().id == existing().id &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          isParentOwnerOrAdmin(slug) &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'category', 'title', 'price', 'prepMinutes', 'isHotDrink',
+            'isFasting', 'imageUrl', 'imgClassName', 'shortDesc',
+            'fullDesc', 'sortOrder', 'updatedAt'
+          ]);
+
+        allow delete: if isVerified() &&
+          isValidSlug(slug) &&
+          isValidId(itemId) &&
+          isParentOwnerOrAdmin(slug);
+      }
+
+      // ─── /restaurants/{slug}/feedback/{feedbackId} ───
+      match /feedback/{feedbackId} {
+        allow create: if isValidSlug(slug) &&
+          isValidId(feedbackId) &&
+          isValidFeedback(incoming()) &&
+          incoming().createdAt == request.time &&
+          isParentPublished(slug);
+
+        allow get: if isVerified() &&
+          isValidSlug(slug) &&
+          isValidId(feedbackId) &&
+          isParentOwnerOrAdmin(slug);
+
+        allow list: if isVerified() &&
+          isValidSlug(slug) &&
+          isParentOwnerOrAdmin(slug);
+
+        allow update: if false;
+
+        allow delete: if isVerified() &&
+          isValidSlug(slug) &&
+          isValidId(feedbackId) &&
+          isParentOwnerOrAdmin(slug);
+      }
+    }
+  }
+}

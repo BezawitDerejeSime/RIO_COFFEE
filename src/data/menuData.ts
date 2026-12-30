@@ -9,8 +9,7 @@ import type {
 } from '../types/menu';
 import { CATEGORY_TRANSLATIONS_BY_ID, lookupItemTranslation } from './itemTranslations';
 
-export const SHARED_APP_URL =
-  'https://ais-pre-qz2hq35ow4r4yd545jyzvi-638754299223.europe-west1.run.app';
+export const SHARED_APP_URL = 'https://rio-coffee.netlify.app';
 
 export const HERO_BANNER_SRC = '/src/assets/images/rio_origin_hero_1798285520005.jpg';
 
